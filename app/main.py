@@ -4,6 +4,9 @@ from app.api.health import router as health_router
 from app.api.upload import router as upload_router
 from app.api.transcribe import router as transcribe_router
 from app.api.analyze import router as analyze_router
+from app.api.status import router as status_router
+from app.api.conversations import router as conversations_router
+from app.api.transcription import router as transcription_router
 from app.core.config import settings
 
 # Create FastAPI application
@@ -27,6 +30,9 @@ app.include_router(health_router, tags=["Health"])
 app.include_router(upload_router, tags=["Audio Upload"])
 app.include_router(transcribe_router, tags=["Transcription"])
 app.include_router(analyze_router, tags=["Analysis"])
+app.include_router(status_router, prefix="/api", tags=["Status"])
+app.include_router(conversations_router, prefix="/api", tags=["Conversations"])
+app.include_router(transcription_router, prefix="/api", tags=["Unified Transcription"])
 
 # Root endpoint
 @app.get("/")
