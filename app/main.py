@@ -8,6 +8,7 @@ from app.api.status import router as status_router
 from app.api.conversations import router as conversations_router
 from app.api.transcription import router as transcription_router
 from app.api.pause_analysis import router as pause_analysis_router
+from app.api.sentiment_analysis import router as sentiment_analysis_router
 from app.core.config import settings
 
 # Create FastAPI application
@@ -35,6 +36,7 @@ app.include_router(status_router, prefix="/api", tags=["Status"])
 app.include_router(conversations_router, prefix="/api", tags=["Conversations"])
 app.include_router(transcription_router, prefix="/api", tags=["Unified Transcription"])
 app.include_router(pause_analysis_router, prefix="/api", tags=["Pause Analysis"])
+app.include_router(sentiment_analysis_router, prefix="/api", tags=["Sentiment Analysis"])
 
 # Root endpoint
 @app.get("/")
