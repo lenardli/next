@@ -51,6 +51,12 @@ async def update_conversation_status(
             return False
         
         conversation.status = status
+        
+        # Устанавливаем время завершения для финальных статусов
+        if status in ["completed", "error"]:
+            from sqlalchemy import func
+            conversation.completed_at = func.now()
+        
         await db.commit()
         
         logger.info(f"Обновлен статус разговора {conversation_id}: {status}")

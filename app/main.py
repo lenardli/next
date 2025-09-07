@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.health import router as health_router
 from app.api.upload import router as upload_router
+from app.api.transcribe import router as transcribe_router
 from app.core.config import settings
 
 # Create FastAPI application
@@ -23,6 +24,7 @@ app.add_middleware(
 # Include routers
 app.include_router(health_router, tags=["Health"])
 app.include_router(upload_router, tags=["Audio Upload"])
+app.include_router(transcribe_router, tags=["Transcription"])
 
 # Root endpoint
 @app.get("/")
