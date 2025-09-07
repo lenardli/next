@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from app.api.health import router as health_router
 from app.api.upload import router as upload_router
@@ -9,6 +10,7 @@ from app.api.conversations import router as conversations_router
 from app.api.transcription import router as transcription_router
 from app.api.pause_analysis import router as pause_analysis_router
 from app.api.sentiment_analysis import router as sentiment_analysis_router
+from app.api.web import router as web_router
 from app.core.config import settings
 
 # Create FastAPI application
@@ -17,6 +19,9 @@ app = FastAPI(
     description="NextContact - сервис анализа аудиозаписей разговоров",
     version="1.0.0"
 )
+
+# Mount static files
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 # Add CORS middleware
 app.add_middleware(
@@ -28,6 +33,7 @@ app.add_middleware(
 )
 
 # Include routers
+app.include_router(web_router, tags=["Web Interface"])
 app.include_router(health_router, tags=["Health"])
 app.include_router(upload_router, tags=["Audio Upload"])
 app.include_router(transcribe_router, tags=["Transcription"])

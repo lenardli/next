@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="icon" href="data:,">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🎙️ NextContact</h1>
+            <p class="subtitle">
+                <a href="/" class="back-link">← Back to Home</a>
+                Conversation #{{ conversation.id }} Results
+            </p>
+        </header>
+
+        <!-- Conversation Overview -->
+        <section class="conversation-overview">
+            <h2>Conversation Overview</h2>
+            <div class="overview-grid">
+                <div class="overview-item">
+                    <label>Status:</label>
+                    <span class="status-badge status-{{ conversation.status }}">
+                        {{ conversation.status | title }}
+                    </span>
+                </div>
+                
+                <div class="overview-item">
+                    <label>Duration:</label>
+                    <span>
+                        {% if conversation.duration_seconds %}
+                            {{ "%.1f" | format(conversation.duration_seconds) }} seconds
+                        {% else %}
+                            Not available
+                        {% endif %}
+                    </span>
+                </div>
+                
+                <div class="overview-item">
+                    <label>Created:</label>
+                    <span>
+                        {% if conversation.created_at %}
+                            {{ conversation.created_at[:19] | replace('T', ' ') }}
+                        {% else %}
+                            Not available
+                        {% endif %}
+                    </span>
+                </div>
+                
+                <div class="overview-item">
+                    <label>Completed:</label>
+                    <span>
+                        {% if conversation.completed_at %}
+                            {{ conversation.completed_at[:19] | replace('T', ' ') }}
+                        {% else %}
+                            In progress
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Analysis Results -->
+        {% if analysis or transcription_text %}
+        <section class="analysis-results">
+            <div class="results-tabs">
+                {% if transcription_text %}
+                <button class="tab-btn active" data-tab="transcription">📝 Transcription</button>
+                {% endif %}
+                
+                {% if analysis.dialog %}
+                <button class="tab-btn" data-tab="dialog">🗣️ Dialog Analysis</button>
+                {% endif %}
+                
+                {% if analysis.pauses %}
+                <button class="tab-btn" data-tab="pauses">⏸️ Pause Analysis</button>
+                {% endif %}
+                
+                {% if analysis.sentiment %}
+                <button class="tab-btn" data-tab="sentiment">😊 Sentiment Analysis</button>
+                {% endif %}
+            </div>
+
+            <div class="tab-content">
+                <!-- Transcription Tab -->
+                {% if transcription_text %}
+                <div class="tab-pane active" id="transcription-tab">
+                    <h3>Audio Transcription</h3>
+                    <div class="transcription-text">
+                        {{ transcription_text | replace('\n', '<br>') | safe }}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Dialog Analysis Tab -->
+                {% if analysis.dialog %}
+                <div class="tab-pane" id="dialog-tab">
+                    <h3>Dialog Structure Analysis</h3>
+                    
+                    {% if analysis.dialog.summary %}
+                    <div class="analysis-section">
+                        <h4>Summary</h4>
+                        <div class="summary-grid">
+                            <div class="summary-item">
+                                <label>Brief Summary:</label>
+                                <p>{{ analysis.dialog.summary.brief_summary }}</p>
+                            </div>
+                            
+                            <div class="summary-item">
+                                <label>Key Topics:</label>
+                                <ul>
+                                    {% for topic in analysis.dialog.summary.key_topics %}
+                                    <li>{{ topic }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                            
+                            <div class="summary-item">
+                                <label>Client Request:</label>
+                                <p>{{ analysis.dialog.summary.client_request }}</p>
+                            </div>
+                            
+                            <div class="summary-item">
+                                <label>Resolution Status:</label>
+                                <span class="status-badge">{{ analysis.dialog.summary.resolution_status }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if analysis.dialog.roles %}
+                    <div class="analysis-section">
+                        <h4>Speaker Roles</h4>
+                        <div class="roles-list">
+                            {% for role in analysis.dialog.roles %}
+                            <div class="role-item">
+                                <strong>{{ role.speaker_id }}:</strong> 
+                                {{ role.role }} 
+                                <span class="confidence">({{ "%.0f" | format(role.confidence * 100) }}% confidence)</span>
+                                {% if role.reasoning %}
+                                <p class="reasoning">{{ role.reasoning }}</p>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- Pause Analysis Tab -->
+                {% if analysis.pauses %}
+                <div class="tab-pane" id="pauses-tab">
+                    <h3>Pause Analysis Results</h3>
+                    
+                    <div class="analysis-section">
+                        <h4>Overview</h4>
+                        <div class="pause-stats">
+                            <div class="stat-item">
+                                <label>Total Pauses:</label>
+                                <span>{{ analysis.pauses.total_pauses }}</span>
+                            </div>
+                            <div class="stat-item">
+                                <label>Long Pauses (10+ sec):</label>
+                                <span>{{ analysis.pauses.long_pauses | length }}</span>
+                            </div>
+                            <div class="stat-item">
+                                <label>Hold Periods:</label>
+                                <span>{{ analysis.pauses.hold_periods | length }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if analysis.pauses.long_pauses %}
+                    <div class="analysis-section">
+                        <h4>Long Pauses</h4>
+                        {% for pause in analysis.pauses.long_pauses %}
+                        <div class="pause-item">
+                            <div class="pause-header">
+                                <strong>{{ "%.1f" | format(pause.duration) }}s pause</strong>
+                                <span class="pause-time">at {{ "%.1f" | format(pause.start_time) }}s</span>
+                                <span class="pause-category category-{{ pause.category }}">{{ pause.category }}</span>
+                            </div>
+                            <p><strong>Reason:</strong> {{ pause.reason }}</p>
+                            <p><strong>Impact:</strong> {{ pause.impact }}</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% if analysis.pauses.recommendations %}
+                    <div class="analysis-section">
+                        <h4>Recommendations</h4>
+                        <ul class="recommendations-list">
+                            {% for rec in analysis.pauses.recommendations %}
+                            <li>{{ rec }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <!-- Sentiment Analysis Tab -->
+                {% if analysis.sentiment %}
+                <div class="tab-pane" id="sentiment-tab">
+                    <h3>Sentiment Analysis Results</h3>
+                    
+                    <div class="analysis-section">
+                        <h4>Overall Sentiment</h4>
+                        <div class="sentiment-overview">
+                            <div class="sentiment-item">
+                                <label>Overall:</label>
+                                <span class="sentiment-badge sentiment-{{ analysis.sentiment.overall_sentiment }}">
+                                    {{ analysis.sentiment.overall_sentiment | title }}
+                                </span>
+                            </div>
+                            <div class="sentiment-item">
+                                <label>Employee:</label>
+                                <span class="sentiment-badge sentiment-{{ analysis.sentiment.employee_sentiment }}">
+                                    {{ analysis.sentiment.employee_sentiment | title }}
+                                </span>
+                            </div>
+                            <div class="sentiment-item">
+                                <label>Client:</label>
+                                <span class="sentiment-badge sentiment-{{ analysis.sentiment.client_sentiment }}">
+                                    {{ analysis.sentiment.client_sentiment | title }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if analysis.sentiment.detected_triggers %}
+                    <div class="analysis-section">
+                        <h4>Detected Triggers ({{ analysis.sentiment.detected_triggers | length }})</h4>
+                        {% for trigger in analysis.sentiment.detected_triggers %}
+                        <div class="trigger-item">
+                            <div class="trigger-header">
+                                <strong>"{{ trigger.phrase }}"</strong>
+                                <span class="trigger-type">{{ trigger.type }}</span>
+                                <span class="severity-badge severity-{{ trigger.severity }}">{{ trigger.severity }}</span>
+                            </div>
+                            <div class="trigger-details">
+                                <span class="trigger-speaker">Speaker: {{ trigger.speaker }}</span>
+                                <span class="trigger-time">at {{ "%.1f" | format(trigger.timestamp) }}s</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% if analysis.sentiment.critical_moments %}
+                    <div class="analysis-section">
+                        <h4>Critical Moments</h4>
+                        {% for moment in analysis.sentiment.critical_moments %}
+                        <div class="critical-moment">
+                            <div class="moment-header">
+                                <span class="moment-time">{{ "%.1f" | format(moment.timestamp) }}s</span>
+                                <span class="severity-badge severity-{{ moment.severity }}">{{ moment.severity }}</span>
+                            </div>
+                            <p><strong>Description:</strong> {{ moment.description }}</p>
+                            {% if moment.missed_opportunity %}
+                            <p><strong>Missed Opportunity:</strong> {{ moment.missed_opportunity }}</p>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    {% if analysis.sentiment.training_suggestions %}
+                    <div class="analysis-section">
+                        <h4>Training Suggestions</h4>
+                        <ul class="training-list">
+                            {% for suggestion in analysis.sentiment.training_suggestions %}
+                            <li>{{ suggestion }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </section>
+        {% else %}
+        <!-- No Results Available -->
+        <section class="no-results">
+            <div class="no-results-content">
+                <h2>⏳ Analysis in Progress</h2>
+                <p>This conversation is still being processed. Check back in a few minutes.</p>
+                <button onclick="window.location.reload()" class="btn btn-primary">
+                    🔄 Refresh Page
+                </button>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Actions -->
+        <section class="actions-section">
+            <div class="actions-grid">
+                {% if not analysis.sentiment %}
+                <button onclick="startSentimentAnalysis({{ conversation.id }})" class="btn btn-secondary">
+                    😊 Start Sentiment Analysis
+                </button>
+                {% endif %}
+                
+                {% if not analysis.pauses %}
+                <button onclick="startPauseAnalysis({{ conversation.id }})" class="btn btn-secondary">
+                    ⏸️ Start Pause Analysis
+                </button>
+                {% endif %}
+                
+                <button onclick="refreshStatus({{ conversation.id }})" class="btn btn-secondary">
+                    🔄 Refresh Status
+                </button>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>
+                <a href="/">← Back to Home</a> | 
+                &copy; 2025 NextContact. Simple audio conversation analysis.
+            </p>
+        </footer>
+    </div>
+
+    <script src="/static/js/main.js"></script>
+    <script>
+        // Page-specific functions
+        function startSentimentAnalysis(conversationId) {
+            fetch(`/api/analyze-sentiment/${conversationId}`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Sentiment analysis started! Refreshing page in 5 seconds...');
+                        setTimeout(() => window.location.reload(), 5000);
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+        }
+
+        function startPauseAnalysis(conversationId) {
+            fetch(`/api/analyze-pauses/${conversationId}`, { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Pause analysis started! Refreshing page in 5 seconds...');
+                        setTimeout(() => window.location.reload(), 5000);
+                    } else {
+                        alert('Error: ' + data.error);
+                    }
+                });
+        }
+
+        function refreshStatus(conversationId) {
+            window.location.reload();
+        }
+
+        // Initialize tabs
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeTabs();
+        });
+    </script>
+</body>
+</html>

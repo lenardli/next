@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="icon" href="data:,">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🎙️ NextContact</h1>
+            <p class="subtitle">Audio Conversation Analysis</p>
+        </header>
+
+        <!-- Upload Section -->
+        <section class="upload-section">
+            <h2>Upload Audio</h2>
+            <form id="upload-form" class="upload-form">
+                <div class="input-group">
+                    <label for="audio-url">Audio URL:</label>
+                    <input 
+                        type="url" 
+                        id="audio-url" 
+                        name="audio_url" 
+                        placeholder="https://example.com/audio.mp3"
+                        required
+                    >
+                </div>
+                <button type="submit" id="upload-btn" class="btn btn-primary">
+                    📤 Upload & Analyze
+                </button>
+            </form>
+            
+            <div id="upload-status" class="status-message hidden"></div>
+        </section>
+
+        <!-- Processing Section -->
+        <section id="processing-section" class="processing-section hidden">
+            <h2>Processing Audio</h2>
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div id="progress-fill" class="progress-fill"></div>
+                </div>
+                <div id="progress-text" class="progress-text">0%</div>
+            </div>
+            
+            <div class="processing-steps">
+                <div class="step" id="step-upload">
+                    <div class="step-icon">📥</div>
+                    <div class="step-content">
+                        <h3>File Upload</h3>
+                        <p id="upload-step-status">Waiting...</p>
+                    </div>
+                </div>
+                
+                <div class="step" id="step-transcription">
+                    <div class="step-icon">🎵</div>
+                    <div class="step-content">
+                        <h3>Transcription</h3>
+                        <p id="transcription-step-status">Waiting...</p>
+                    </div>
+                </div>
+                
+                <div class="step" id="step-analysis">
+                    <div class="step-icon">🧠</div>
+                    <div class="step-content">
+                        <h3>AI Analysis</h3>
+                        <p id="analysis-step-status">Waiting...</p>
+                    </div>
+                </div>
+                
+                <div class="step" id="step-complete">
+                    <div class="step-icon">✅</div>
+                    <div class="step-content">
+                        <h3>Complete</h3>
+                        <p id="complete-step-status">Waiting...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results Section -->
+        <section id="results-section" class="results-section hidden">
+            <h2>Analysis Results</h2>
+            <div id="results-content"></div>
+        </section>
+
+        <!-- Recent Conversations -->
+        <section class="conversations-section">
+            <h2>Recent Conversations</h2>
+            <div id="conversations-list" class="conversations-list">
+                <div class="loading">Loading conversations...</div>
+            </div>
+            
+            <button id="load-more-btn" class="btn btn-secondary hidden">
+                Load More
+            </button>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>&copy; 2025 NextContact v{{ version }}. Simple audio conversation analysis.</p>
+        </footer>
+    </div>
+
+    <!-- Templates -->
+    <template id="conversation-item-template">
+        <div class="conversation-item" data-id="">
+            <div class="conversation-header">
+                <h3 class="conversation-title">Conversation #<span class="conversation-id"></span></h3>
+                <span class="conversation-status"></span>
+            </div>
+            
+            <div class="conversation-meta">
+                <span class="conversation-date"></span>
+                <span class="conversation-duration"></span>
+            </div>
+            
+            <div class="conversation-progress">
+                <div class="progress-bar mini">
+                    <div class="progress-fill"></div>
+                </div>
+                <span class="progress-percentage"></span>
+            </div>
+            
+            <div class="conversation-actions">
+                <button class="btn btn-small view-results" data-id="">
+                    👁️ View Results
+                </button>
+                <button class="btn btn-small start-analysis" data-id="">
+                    🚀 Start Analysis
+                </button>
+            </div>
+        </div>
+    </template>
+
+    <template id="results-template">
+        <div class="results-container">
+            <div class="results-tabs">
+                <button class="tab-btn active" data-tab="transcription">📝 Transcription</button>
+                <button class="tab-btn" data-tab="pauses">⏸️ Pauses</button>
+                <button class="tab-btn" data-tab="sentiment">😊 Sentiment</button>
+                <button class="tab-btn" data-tab="summary">📊 Summary</button>
+            </div>
+            
+            <div class="tab-content">
+                <div class="tab-pane active" id="transcription-tab">
+                    <div class="transcription-content"></div>
+                </div>
+                
+                <div class="tab-pane" id="pauses-tab">
+                    <div class="pauses-content"></div>
+                </div>
+                
+                <div class="tab-pane" id="sentiment-tab">
+                    <div class="sentiment-content"></div>
+                </div>
+                
+                <div class="tab-pane" id="summary-tab">
+                    <div class="summary-content"></div>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <script src="/static/js/main.js"></script>
+</body>
+</html>
