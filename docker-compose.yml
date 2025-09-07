@@ -1,0 +1,304 @@
+version: '3.8'
+
+services:
+  # NextContact API Service
+  nextcontact:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: nextcontact_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # Database Configuration
+      - DATABASE_URL=postgresql+asyncpg://nextcontact:${POSTGRES_PASSWORD}@postgres:5432/nextcontact
+      
+      # External Services
+      - WHISPERX_API_URL=http://whisperx:7700
+      - LLM_API_URL=http://llm-service:7870
+      
+      # Application Settings
+      - APP_NAME=NextContact
+      - DEBUG=false
+      - LOG_LEVEL=INFO
+      - ENVIRONMENT=production
+      
+      # File Storage
+      - UPLOAD_DIR=/app/uploads
+      - MAX_FILE_SIZE_MB=100
+      
+      # Performance
+      - WORKERS=4
+      - MAX_REQUESTS=1000
+      
+      # Security
+      - SECRET_KEY=${SECRET_KEY}
+      
+      # Monitoring
+      - ENABLE_METRICS=true
+      - METRICS_PORT=9090
+      
+    volumes:
+      # Persistent storage for uploads
+      - uploads_data:/app/uploads
+      - logs_data:/app/logs
+      
+      # Configuration files
+      - ./config/production.env:/app/.env:ro
+      
+    networks:
+      - nextcontact_network
+    
+    depends_on:
+      - postgres
+      - redis
+      
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+  # PostgreSQL Database
+  postgres:
+    image: postgres:14-alpine
+    container_name: nextcontact_db
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=nextcontact
+      - POSTGRES_USER=nextcontact
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_INITDB_ARGS=--encoding=UTF-8 --lc-collate=C --lc-ctype=C
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+      - ./init/extensions.sql:/docker-entrypoint-initdb.d/02-extensions.sql:ro
+    networks:
+      - nextcontact_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nextcontact -d nextcontact"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1G
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: nextcontact_cache
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    networks:
+      - nextcontact_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 128M
+
+  # Nginx Reverse Proxy
+  nginx:
+    image: nginx:alpine
+    container_name: nextcontact_proxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      # Nginx configuration
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      
+      # SSL certificates
+      - ./ssl:/etc/nginx/ssl:ro
+      
+      # Static files
+      - static_files:/var/www/static:ro
+      
+      # Logs
+      - nginx_logs:/var/log/nginx
+      
+    networks:
+      - nextcontact_network
+    depends_on:
+      - nextcontact
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+
+  # Prometheus Monitoring (Optional)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: nextcontact_monitoring
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - nextcontact_network
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    profiles:
+      - monitoring
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+
+  # Grafana Dashboard (Optional)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: nextcontact_dashboard
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    networks:
+      - nextcontact_network
+    depends_on:
+      - prometheus
+    profiles:
+      - monitoring
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+
+  # Log Aggregation with Fluentd (Optional)
+  fluentd:
+    build: 
+      context: ./fluentd
+      dockerfile: Dockerfile
+    container_name: nextcontact_logs
+    restart: unless-stopped
+    volumes:
+      - logs_data:/fluentd/log
+      - ./fluentd/fluent.conf:/fluentd/etc/fluent.conf:ro
+    networks:
+      - nextcontact_network
+    profiles:
+      - logging
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 256M
+
+# Persistent Volumes
+volumes:
+  postgres_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/postgres
+      
+  redis_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/redis
+      
+  uploads_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/uploads
+      
+  logs_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/logs
+      
+  nginx_logs:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/nginx_logs
+      
+  static_files:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./app/static
+      
+  prometheus_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/prometheus
+      
+  grafana_data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/grafana
+
+# Networks
+networks:
+  nextcontact_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
