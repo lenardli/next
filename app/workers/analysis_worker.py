@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import AsyncSessionLocal
 from app.services.conversation_service import get_conversation, update_conversation_status
 from app.services.dialog_analyzer import analyze_dialog_structure, generate_conversation_summary
+from app.services.webhook_service import webhook_service
 from app.models.conversation import Conversation
 import logging
 
@@ -64,6 +65,9 @@ async def process_dialog_analysis(conversation_id: int) -> bool:
             
             # Обновляем статус на "completed"
             await update_conversation_status(conversation_id, "completed", db)
+            
+            # Отправляем webhook если настроен
+            await send_completion_webhook_if_configured(conversation_id, db)
             
             logger.info(f"Анализ диалога завершен для разговора {conversation_id}")
             return True
@@ -174,6 +178,61 @@ class AnalysisWorker:
             else:
                 return "running"
         return None
+
+
+async def send_completion_webhook_if_configured(conversation_id: int, db: AsyncSession):
+    """
+    Отправляет webhook о завершении обработки если он настроен для разговора
+    """
+    try:
+        conversation = await get_conversation(conversation_id, db)
+        if not conversation:
+            logger.error(f"Разговор {conversation_id} не найден для отправки webhook")
+            return
+        
+        # Проверяем, настроен ли webhook URL
+        if not conversation.webhook_url:
+            logger.debug(f"Webhook URL не настроен для разговора {conversation_id}, пропускаем отправку")
+            return
+        
+        # Проверяем, не был ли уже отправлен webhook
+        if conversation.webhook_sent:
+            logger.debug(f"Webhook уже был отправлен для разговора {conversation_id}, пропускаем")
+            return
+        
+        # Подготавливаем данные для webhook
+        conversation_data = {
+            "id": conversation.id,
+            "audio_url": conversation.audio_url,
+            "status": conversation.status,
+            "duration_seconds": conversation.duration_seconds,
+            "transcription_text": conversation.transcription_text,
+            "created_at": conversation.created_at.isoformat() if conversation.created_at else None,
+            "completed_at": conversation.completed_at.isoformat() if conversation.completed_at else None
+        }
+        
+        analysis_results = conversation.final_analysis or {}
+        
+        # Отправляем webhook в фоне
+        logger.info(f"Отправляем webhook для завершенного разговора {conversation_id}")
+        success = await webhook_service.send_completion_webhook(
+            conversation_id,
+            conversation.webhook_url,
+            conversation_data,
+            analysis_results
+        )
+        
+        # Обновляем статус отправки webhook
+        conversation.webhook_sent = success
+        await db.commit()
+        
+        if success:
+            logger.info(f"Webhook успешно отправлен для разговора {conversation_id}")
+        else:
+            logger.error(f"Не удалось отправить webhook для разговора {conversation_id}")
+            
+    except Exception as e:
+        logger.error(f"Ошибка отправки webhook для разговора {conversation_id}: {str(e)}")
 
 
 # Глобальный экземпляр worker'а

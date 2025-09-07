@@ -10,6 +10,7 @@ from app.api.conversations import router as conversations_router
 from app.api.transcription import router as transcription_router
 from app.api.pause_analysis import router as pause_analysis_router
 from app.api.sentiment_analysis import router as sentiment_analysis_router
+from app.api.webhook import router as webhook_router
 from app.api.web import router as web_router
 from app.core.config import settings
 
@@ -43,6 +44,7 @@ app.include_router(conversations_router, prefix="/api", tags=["Conversations"])
 app.include_router(transcription_router, prefix="/api", tags=["Unified Transcription"])
 app.include_router(pause_analysis_router, prefix="/api", tags=["Pause Analysis"])
 app.include_router(sentiment_analysis_router, prefix="/api", tags=["Sentiment Analysis"])
+app.include_router(webhook_router, prefix="/api", tags=["Webhooks"])
 
 # Root endpoint
 @app.get("/")
