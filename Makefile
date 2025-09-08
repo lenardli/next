@@ -218,7 +218,7 @@ create-basic-env: ## Create basic .env file
 # Basic NextContact Configuration
 DATABASE_URL=postgresql+asyncpg://$(DB_USER):your-password@$(DB_HOST):$(DB_PORT)/$(DB_NAME)
 WHISPERX_API_URL=http://127.0.0.1:7700
-LLM_API_URL=http://mr-gpu00.market.local:7870
+LLM_API_URL=http://127.0.0.1:7870/api/v1/generate
 APP_NAME=NextContact
 DEBUG=false
 LOG_LEVEL=INFO
