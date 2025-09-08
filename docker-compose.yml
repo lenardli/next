@@ -32,9 +32,6 @@ services:
       - WORKERS=4
       - MAX_REQUESTS=1000
       
-      # Security
-      - SECRET_KEY=${SECRET_KEY}
-      
       # Monitoring
       - ENABLE_METRICS=true
       - METRICS_PORT=9090

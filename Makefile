@@ -227,12 +227,11 @@ LOG_FILE=$(LOG_DIR)/nextcontact.log
 HOST=$(HOST)
 PORT=$(PORT)
 WORKERS=$(WORKERS)
-SECRET_KEY=change-this-to-a-secure-random-key
 EOFF
 
 setup-service: ## Create systemd user service
 	@echo "$(YELLOW)⚙️  Setting up systemd service...$(NC)"
-		@cat > $(SYSTEMD_USER_DIR)/$(SERVICE_NAME) << 'EOF'
+	@cat > $(SYSTEMD_USER_DIR)/$(SERVICE_NAME) << 'EOF'
 [Unit]
 Description=NextContact API Service
 After=network.target
