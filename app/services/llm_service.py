@@ -9,7 +9,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 # URL LLM API из vision.md
-LLM_API_URL = settings.llm_url
+LLM_API_URL = settings.llm_api_url
 
 
 async def call_llm(system_prompt: str, user_content: str) -> Tuple[str, str]:

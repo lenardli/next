@@ -1,7 +1,7 @@
 import json
 from typing import Dict, List, Optional, Tuple
 from datetime import datetime
-from app.services.llm_service import call_llm_api
+from app.services.llm_service import call_llm
 from app.services.trigger_phrase_service import trigger_service
 from app.models.trigger_phrase import TriggerType, SeverityLevel
 import logging
@@ -167,7 +167,7 @@ async def _perform_llm_sentiment_analysis(
     analysis_prompt = _create_sentiment_analysis_prompt(segments, trigger_analysis, existing_analysis)
     
     # Вызываем LLM
-    llm_response, error = await call_llm_api(
+    llm_response, error = await call_llm(
         system_prompt=_get_sentiment_analysis_system_prompt(),
         user_content=analysis_prompt
     )

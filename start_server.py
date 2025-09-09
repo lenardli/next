@@ -22,7 +22,7 @@ import sys
 import signal
 import argparse
 import asyncio
-import logging
+import logging.handlers
 import time
 from typing import Optional
 from pathlib import Path
@@ -183,14 +183,33 @@ class ProductionServer:
         self.logger.info("🗄️  Initializing database...")
         
         try:
-            # Run migrations if needed
+            # Use asyncio to run migrations in a separate thread to avoid event loop conflicts
+            import asyncio
+            import concurrent.futures
+            import threading
             from alembic.config import Config
             from alembic import command
             
-            alembic_cfg = Config("alembic.ini")
-            command.upgrade(alembic_cfg, "head")
+            def run_migrations():
+                """Run migrations in a separate thread"""
+                try:
+                    alembic_cfg = Config("alembic.ini")
+                    command.upgrade(alembic_cfg, "head")
+                    return True
+                except Exception as e:
+                    self.logger.error(f"Migration error: {str(e)}")
+                    return False
             
-            self.logger.info("✅ Database migrations completed")
+            # Run migrations in a thread pool to avoid event loop issues
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                future = executor.submit(run_migrations)
+                success = await asyncio.get_event_loop().run_in_executor(None, future.result)
+                
+                if success:
+                    self.logger.info("✅ Database migrations completed")
+                else:
+                    self.logger.warning("⚠️  Database migrations failed")
+            
         except Exception as e:
             self.logger.warning(f"⚠️  Database migration check failed: {str(e)}")
     

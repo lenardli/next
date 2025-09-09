@@ -30,7 +30,7 @@ async def transcribe_audio(audio_url: str, local_file_path: str) -> Tuple[Whispe
         # Отправляем запрос к WhisperX API
         async with aiohttp.ClientSession() as session:
             async with session.post(
-                settings.whisperx_url,
+                settings.whisperx_api_url,
                 json=payload,
                 timeout=aiohttp.ClientTimeout(total=1000)  # 1000 секунд timeout
             ) as response:

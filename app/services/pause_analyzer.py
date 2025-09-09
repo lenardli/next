@@ -1,7 +1,7 @@
 import json
 from typing import Dict, List, Optional, Tuple
 from datetime import datetime, timedelta
-from app.services.llm_service import call_llm_api
+from app.services.llm_service import call_llm
 from app.core.config import settings
 import logging
 
@@ -48,7 +48,7 @@ async def analyze_conversation_pauses(whisperx_result: Dict) -> Tuple[Optional[P
         analysis_prompt = _create_pause_analysis_prompt(pause_data, segments)
         
         # Вызываем LLM для анализа
-        llm_response, error = await call_llm_api(
+        llm_response, error = await call_llm(
             system_prompt=_get_pause_analysis_system_prompt(),
             user_content=analysis_prompt
         )
