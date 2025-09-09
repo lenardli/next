@@ -38,12 +38,6 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint('id')
     )
     op.create_index(op.f('ix_conversations_id'), 'conversations', ['id'], unique=False)
-    
-    # Set default value for status column
-    op.alter_column('conversations', 'status', server_default='uploaded')
-    
-    # Set default value for webhook_sent column
-    op.alter_column('conversations', 'webhook_sent', server_default='false')
 
 
 def downgrade() -> None:
